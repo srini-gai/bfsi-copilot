@@ -1,0 +1,252 @@
+{
+  "name": "BFSI Fraud Alert with Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fraud-alert",
+        "responseMode": "onReceived",
+        "responseData": "allEntries"
+      },
+      "id": "node-webhook-001",
+      "name": "Fraud Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "bfsi-fraud-alert"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.score }}",
+              "operation": "larger",
+              "value2": 0.85
+            }
+          ]
+        }
+      },
+      "id": "node-if-002",
+      "name": "Route by Risk Score",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "alert_level",
+              "value": "CRITICAL"
+            },
+            {
+              "name": "claim_id",
+              "value": "={{ $json.claim_id }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ $json.score }}"
+            },
+            {
+              "name": "reason",
+              "value": "={{ $json.reason }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-003",
+      "name": "Log Critical Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [680, 160]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channel": "#fraud-critical",
+        "text": "={{ '🚨 HIGH RISK Fraud Alert\\nCLM: ' + $json.claim_id + '\\nScore: ' + $json.score + '\\nRisk: CRITICAL — Immediate SIU Review Required\\nReason: ' + $json.reason }}"
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1",
+          "name": "Slack account"
+        }
+      },
+      "id": "node-slack-004",
+      "name": "Send Slack — Critical",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [900, 160]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "alert_level",
+              "value": "MEDIUM"
+            },
+            {
+              "name": "claim_id",
+              "value": "={{ $json.claim_id }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ $json.score }}"
+            },
+            {
+              "name": "reason",
+              "value": "={{ $json.reason }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-005",
+      "name": "Log Medium Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [680, 440]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channel": "#fraud-review",
+        "text": "={{ '⚠️ MEDIUM RISK Fraud Alert\\nCLM: ' + $json.claim_id + '\\nScore: ' + $json.score + '\\nRisk: MEDIUM — Review within 24hrs\\nReason: ' + $json.reason }}"
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1",
+          "name": "Slack account"
+        }
+      },
+      "id": "node-slack-006",
+      "name": "Send Slack — Medium",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [900, 440]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/n8n/callback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "claim_id",
+              "value": "={{ $json.claim_id }}"
+            },
+            {
+              "name": "alert_level",
+              "value": "={{ $json.alert_level }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ $json.score }}"
+            }
+          ]
+        }
+      },
+      "id": "node-http-007",
+      "name": "Notify BFSI API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 300]
+    }
+  ],
+  "connections": {
+    "Fraud Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Score": {
+      "main": [
+        [
+          {
+            "node": "Log Critical Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Medium Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Critical Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack — Critical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack — Critical": {
+      "main": [
+        [
+          {
+            "node": "Notify BFSI API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Medium Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack — Medium",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack — Medium": {
+      "main": [
+        [
+          {
+            "node": "Notify BFSI API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1"
+}

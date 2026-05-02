@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m alembic init alembic)",
+      "Bash(pip install *)",
+      "Bash(ANTHROPIC_API_KEY=placeholder python -m alembic revision --autogenerate -m \"initial_bfsi_tables\")",
+      "Bash(ANTHROPIC_API_KEY=placeholder python -m alembic upgrade head)",
+      "Bash(python -c ' *)",
+      "Bash(python -c \"import langchain; print\\(langchain.__version__\\)\")",
+      "Bash(python -c \"from langchain_classic.agents import AgentExecutor; print\\('AgentExecutor from langchain_classic OK'\\)\")",
+      "Bash(python *)",
+      "Bash(npm install *)",
+      "Bash(ANTHROPIC_API_KEY=placeholder uvicorn api.main:app --port 8000)",
+      "Bash(curl -s http://localhost:8000/api/documents)",
+      "Bash(curl -s http://localhost:8000/api/fraud/alerts)",
+      "Bash(curl -s http://localhost:8000/api/health)",
+      "Bash(kill %1)",
+      "Bash(npm run *)",
+      "Bash(netstat -ano)",
+      "Bash(taskkill /PID 9240 /F)",
+      "Bash(cmd //c \"taskkill /PID 9240 /F\")",
+      "Bash(cmd //c \"taskkill /PID 26824 /F\")",
+      "Bash(venv/Scripts/python.exe ingest.py arogya_sanjeevani.pdf)",
+      "Bash(venv/Scripts/pip.exe install *)",
+      "Bash(venv/Scripts/python.exe -c ' *)",
+      "Bash(venv/Scripts/python.exe -c \"import openai; print\\('OK', openai.__version__\\)\")",
+      "Bash(venv/Scripts/python.exe ingest.py docs/SBIHLIP23050V012223.pdf)",
+      "Bash(git add *)"
+    ]
+  }
+}

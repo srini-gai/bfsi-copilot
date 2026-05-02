@@ -1,0 +1,178 @@
+{
+  "name": "BFSI Fraud Alert Workflow",
+  "nodes": [
+    {
+      "id": "webhook-trigger",
+      "name": "Fraud Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "path": "fraud-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "route-by-risk",
+      "name": "Route by Risk Score",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [460, 300],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.body.score }}",
+              "operation": "larger",
+              "value2": 0.85
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "log-critical",
+      "name": "Log Critical Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [680, 200],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "alert_level",
+              "value": "CRITICAL"
+            },
+            {
+              "name": "claim_id",
+              "value": "={{ $json.body.claim_id }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ $json.body.score }}"
+            },
+            {
+              "name": "message",
+              "value": "HIGH RISK fraud alert for claim {{ $json.body.claim_id }} — score {{ $json.body.score }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "log-medium",
+      "name": "Log Medium Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [680, 400],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "alert_level",
+              "value": "MEDIUM"
+            },
+            {
+              "name": "claim_id",
+              "value": "={{ $json.body.claim_id }}"
+            },
+            {
+              "name": "score",
+              "value": "={{ $json.body.score }}"
+            },
+            {
+              "name": "message",
+              "value": "MEDIUM RISK fraud review needed for claim {{ $json.body.claim_id }} — score {{ $json.body.score }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "callback-api",
+      "name": "Notify BFSI API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [900, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/n8n/callback",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "event",
+              "value": "fraud_alert_processed"
+            },
+            {
+              "name": "claim_id",
+              "value": "={{ $json.claim_id }}"
+            },
+            {
+              "name": "alert_level",
+              "value": "={{ $json.alert_level }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Fraud Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route by Risk Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Risk Score": {
+      "main": [
+        [
+          {
+            "node": "Log Critical Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Medium Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Critical Alert": {
+      "main": [
+        [
+          {
+            "node": "Notify BFSI API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Medium Alert": {
+      "main": [
+        [
+          {
+            "node": "Notify BFSI API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
